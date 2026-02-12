@@ -1,11 +1,16 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { InspirationGrid } from "@/components/inspiration-grid";
-import { getAllItems } from "@/lib/data";
-import { Sparkles, Plus } from "lucide-react";
+import { searchItems } from "@/lib/data";
+import { Sparkles, Plus, Search } from "lucide-react";
 
 export default function Home() {
-  const items = getAllItems();
+  const [searchQuery, setSearchQuery] = useState("");
+  const items = searchItems(searchQuery);
 
   return (
     <div className="flex flex-col">
@@ -61,6 +66,20 @@ export default function Home() {
             <p className="text-lg text-muted-foreground">
               Visual inspiration gathered by our design team
             </p>
+          </div>
+
+          {/* Search Bar */}
+          <div className="mx-auto mb-8 max-w-md">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search inspiration..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
           </div>
 
           <InspirationGrid items={items} />
