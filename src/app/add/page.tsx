@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Lightbulb } from "lucide-react";
 import { Category } from "@/lib/types";
+import { addInspiration } from "../actions/add-inspiration";
 
 const categories: Category[] = [
   "UI Design",
@@ -35,11 +36,21 @@ export default function AddInspirationPage() {
     tags: "",
     category: "" as Category | "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // Form submission will be implemented as a first PR for the team!
-    alert("Form submission coming soon! This will be a great first PR for the team to implement. 🚀");
+    setIsSubmitting(true);
+
+    try {
+      const formDataObj = new FormData(e.currentTarget);
+      await addInspiration(formDataObj);
+      // Redirect happens in server action
+    } catch (error) {
+      console.error("Error adding inspiration:", error);
+      alert("Failed to add inspiration. Please try again.");
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -82,10 +93,12 @@ export default function AddInspirationPage() {
                 </Label>
                 <Input
                   id="title"
+                  name="title"
                   placeholder="e.g., Beautiful gradient button"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -96,11 +109,13 @@ export default function AddInspirationPage() {
                 </Label>
                 <Textarea
                   id="description"
+                  name="description"
                   placeholder="Describe what makes this inspiring and why you're sharing it..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={4}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -111,11 +126,13 @@ export default function AddInspirationPage() {
                 </Label>
                 <Input
                   id="image"
+                  name="image"
                   type="url"
                   placeholder="https://images.unsplash.com/..."
                   value={formData.image}
                   onChange={(e) => setFormData({ ...formData, image: e.target.value })}
                   required
+                  disabled={isSubmitting}
                 />
                 <p className="text-sm text-muted-foreground">
                   Tip: Use Unsplash for high-quality, free images
@@ -127,10 +144,12 @@ export default function AddInspirationPage() {
                 <Label htmlFor="url">Link URL (optional)</Label>
                 <Input
                   id="url"
+                  name="url"
                   type="url"
                   placeholder="https://dribbble.com/..."
                   value={formData.url}
                   onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+                  disabled={isSubmitting}
                 />
                 <p className="text-sm text-muted-foreground">
                   Link to the source or related content
@@ -144,10 +163,12 @@ export default function AddInspirationPage() {
                 </Label>
                 <Input
                   id="tags"
+                  name="tags"
                   placeholder="buttons, animations, gradients (comma-separated)"
                   value={formData.tags}
                   onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
                   required
+                  disabled={isSubmitting}
                 />
                 <p className="text-sm text-muted-foreground">
                   Separate tags with commas
@@ -160,9 +181,11 @@ export default function AddInspirationPage() {
                   Category <span className="text-destructive">*</span>
                 </Label>
                 <Select
+                  name="category"
                   value={formData.category}
                   onValueChange={(value) => setFormData({ ...formData, category: value as Category })}
                   required
+                  disabled={isSubmitting}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
@@ -177,23 +200,12 @@ export default function AddInspirationPage() {
                 </Select>
               </div>
 
-              {/* Coming Soon Notice */}
-              <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
-                <h3 className="mb-1 font-semibold text-sm text-amber-900 dark:text-amber-100">
-                  🚀 Good First Issue!
-                </h3>
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  Form submission isn't wired up yet - this would be a perfect first PR for the team!
-                  You'll need to implement saving the data to the JSON file and navigating back to the home page.
-                </p>
-              </div>
-
               {/* Submit Button */}
               <div className="flex gap-3 pt-2">
-                <Button type="submit" size="lg" className="flex-1">
-                  Add to Moodboard
+                <Button type="submit" size="lg" className="flex-1" disabled={isSubmitting}>
+                  {isSubmitting ? "Adding..." : "Add to Moodboard"}
                 </Button>
-                <Button type="button" variant="outline" size="lg" asChild>
+                <Button type="button" variant="outline" size="lg" asChild disabled={isSubmitting}>
                   <Link href="/">Cancel</Link>
                 </Button>
               </div>
@@ -203,10 +215,7 @@ export default function AddInspirationPage() {
 
         {/* Help Text */}
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          Want to implement form submission?{" "}
-          <Link href="https://github.com/mosaic-design-system/design-playground/blob/main/docs/CONTRIBUTING.md" className="text-primary hover:underline">
-            Check out our contribution guide
-          </Link>
+          Your inspiration will be added to the moodboard for everyone to see!
         </p>
       </div>
     </div>
