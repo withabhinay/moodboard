@@ -1,11 +1,47 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { InspirationGrid } from "@/components/inspiration-grid";
-import { getAllItems } from "@/lib/data";
-import { Sparkles, Plus } from "lucide-react";
+import { searchItems, getItemsByTag, getAllItems } from "@/lib/data";
+import { Sparkles, Plus, Search, X } from "lucide-react";
 
 export default function Home() {
-  const items = getAllItems();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
+  // Get filtered items based on search and tag
+  const getFilteredItems = () => {
+    if (selectedTag) {
+      // If tag is selected, filter by tag first
+      const taggedItems = getItemsByTag(selectedTag);
+      // Then apply search filter if there's a search query
+      if (searchQuery.trim()) {
+        return taggedItems.filter(
+          (item) =>
+            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+        );
+      }
+      return taggedItems;
+    }
+    // No tag selected, just use search
+    return searchItems(searchQuery);
+  };
+
+  const items = getFilteredItems();
+
+  const handleTagClick = (tag: string) => {
+    setSelectedTag(tag);
+    setSearchQuery(""); // Clear search when clicking a tag
+  };
+
+  const clearTagFilter = () => {
+    setSelectedTag(null);
+  };
 
   return (
     <div className="flex flex-col">
@@ -63,7 +99,44 @@ export default function Home() {
             </p>
           </div>
 
-          <InspirationGrid items={items} />
+          {/* Active Tag Filter Banner */}
+          {selectedTag && (
+            <div className="mx-auto mb-6 max-w-md">
+              <div className="flex items-center justify-between rounded-lg border bg-primary/10 px-4 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Filtering by tag:</span>
+                  <span className="rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
+                    {selectedTag}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearTagFilter}
+                  className="h-auto p-1 hover:bg-primary/20"
+                >
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">Clear filter</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Search Bar */}
+          <div className="mx-auto mb-8 max-w-md">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search inspiration..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <InspirationGrid items={items} onTagClick={handleTagClick} />
         </div>
       </section>
 
