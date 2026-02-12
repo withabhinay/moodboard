@@ -1,11 +1,63 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { InspirationGrid } from "@/components/inspiration-grid";
-import { getAllItems } from "@/lib/data";
-import { Sparkles, Plus } from "lucide-react";
+import { searchItems, getItemsByTag, getAllItems } from "@/lib/data";
+import { Sparkles, Plus, Search, X, Heart } from "lucide-react";
+import { useFavorites } from "@/hooks/use-favorites";
 
 export default function Home() {
-  const items = getAllItems();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  
+  const { favorites, toggleFavorite, isFavorite, getFavoritesCount, mounted } = useFavorites();
+
+  // Get filtered items based on search, tag, and favorites
+  const getFilteredItems = () => {
+    let items;
+
+    if (selectedTag) {
+      const taggedItems = getItemsByTag(selectedTag);
+      if (searchQuery.trim()) {
+        items = taggedItems.filter(
+          (item) =>
+            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+        );
+      } else {
+        items = taggedItems;
+      }
+    } else {
+      items = searchItems(searchQuery);
+    }
+
+    // Filter by favorites if enabled
+    if (showFavoritesOnly && mounted) {
+      items = items.filter((item) => favorites.has(item.id));
+    }
+
+    return items;
+  };
+
+  const items = getFilteredItems();
+
+  const handleTagClick = (tag: string) => {
+    setSelectedTag(tag);
+    setSearchQuery("");
+  };
+
+  const clearTagFilter = () => {
+    setSelectedTag(null);
+  };
+
+  const toggleShowFavorites = () => {
+    setShowFavoritesOnly(!showFavoritesOnly);
+  };
 
   return (
     <div className="flex flex-col">
@@ -63,7 +115,68 @@ export default function Home() {
             </p>
           </div>
 
-          <InspirationGrid items={items} />
+          {/* Active Tag Filter Banner */}
+          {selectedTag && (
+            <div className="mx-auto mb-6 max-w-md">
+              <div className="flex items-center justify-between rounded-lg border bg-primary/10 px-4 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Filtering by tag:</span>
+                  <span className="rounded-md bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground">
+                    {selectedTag}
+                  </span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearTagFilter}
+                  className="h-auto p-1 hover:bg-primary/20"
+                >
+                  <X className="h-4 w-4" />
+                  <span className="sr-only">Clear filter</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Search Bar */}
+          <div className="mx-auto mb-6 max-w-md">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search inspiration..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          {/* Favorites Filter Toggle */}
+          {mounted && (
+            <div className="mx-auto mb-8 flex justify-center">
+              <Button
+                variant={showFavoritesOnly ? "default" : "outline"}
+                onClick={toggleShowFavorites}
+                className="gap-2"
+              >
+                <Heart className={showFavoritesOnly ? "fill-current" : ""} />
+                {showFavoritesOnly ? "Showing Favorites" : "Show Favorites Only"}
+                {getFavoritesCount() > 0 && (
+                  <span className="ml-1 rounded-full bg-primary-foreground px-2 py-0.5 text-xs font-semibold text-primary">
+                    {getFavoritesCount()}
+                  </span>
+                )}
+              </Button>
+            </div>
+          )}
+
+          <InspirationGrid 
+            items={items} 
+            onTagClick={handleTagClick}
+            favoritedItems={favorites}
+            onToggleFavorite={toggleFavorite}
+          />
         </div>
       </section>
 

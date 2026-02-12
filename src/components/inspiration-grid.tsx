@@ -3,16 +3,21 @@ import { InspirationCard } from "./inspiration-card";
 
 interface InspirationGridProps {
   items: InspirationItem[];
+  onTagClick?: (tag: string) => void;
+  favoritedItems?: Set<string>;
+  onToggleFavorite?: (itemId: string) => void;
 }
 
-export function InspirationGrid({ items }: InspirationGridProps) {
+export function InspirationGrid({ 
+  items, 
+  onTagClick,
+  favoritedItems,
+  onToggleFavorite 
+}: InspirationGridProps) {
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-12 text-center">
-        <h3 className="mb-2 text-xl font-semibold">No inspiration yet</h3>
-        <p className="text-sm text-muted-foreground">
-          Be the first to add some inspiration to the board!
-        </p>
+      <div className="py-12 text-center">
+        <p className="text-lg text-muted-foreground">No inspiration items found.</p>
       </div>
     );
   }
@@ -20,7 +25,13 @@ export function InspirationGrid({ items }: InspirationGridProps) {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((item) => (
-        <InspirationCard key={item.id} item={item} />
+        <InspirationCard 
+          key={item.id} 
+          item={item} 
+          onTagClick={onTagClick}
+          isFavorite={favoritedItems?.has(item.id)}
+          onToggleFavorite={onToggleFavorite}
+        />
       ))}
     </div>
   );
